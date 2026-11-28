@@ -11,9 +11,7 @@ export default function HomeScreen({ navigation }) {
 
       {/* Imagem ilustrativa principal */}
       <Image
-        source={{
-          uri: 'https://images.unsplash.com/photo-1590080874088-eec64895b423?auto=format&fit=crop&w=600&q=80',
-        }}
+        source={require('../../assets/pudins/tradicional.png')}
         style={styles.logoImage}
       />
 

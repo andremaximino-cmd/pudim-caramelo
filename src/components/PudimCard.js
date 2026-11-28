@@ -4,7 +4,7 @@ import { View, Text, Image, StyleSheet, TouchableOpacity } from 'react-native';
 export default function PudimCard({ pudim, onAdd }) {
   return (
     <View style={styles.card}>
-      <Image source={{ uri: pudim.imagem }} style={styles.image} />
+      <Image source={pudim.imagem} style={styles.image} />
 
       <View style={styles.info}>
         <Text style={styles.name}>{pudim.nome}</Text>
