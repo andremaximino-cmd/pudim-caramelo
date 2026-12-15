@@ -1,21 +1,24 @@
 import React, { useState } from 'react';
+import { Platform } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
+import RegisterScreen from './src/screens/RegisterScreen';
 import HomeScreen from './src/screens/HomeScreen';
 import MenuScreen from './src/screens/MenuScreen';
 import CartScreen from './src/screens/CartScreen';
+import OrderSummaryScreen from './src/screens/OrderSummaryScreen';
 
 const Stack = createNativeStackNavigator();
 
 export default function App() {
+  const [cliente, setCliente] = useState({ nome: '', telefone: '' });
   const [cart, setCart] = useState([]);
 
-  // Adiciona um pudim ao carrinho (ou incrementa se já existir)
   function addToCart(pudim) {
     setCart((prevCart) => {
-      const existente = prevCart.find((item) => item.id === pudim.id);
-      if (existente) {
+      const itemExistente = prevCart.find((item) => item.id === pudim.id);
+      if (itemExistente) {
         return prevCart.map((item) =>
           item.id === pudim.id
             ? { ...item, quantidade: item.quantidade + 1 }
@@ -26,27 +29,18 @@ export default function App() {
     });
   }
 
-  // Aumenta a quantidade de um item
-  function increaseQty(id) {
-    setCart((prevCart) =>
-      prevCart.map((item) =>
-        item.id === id ? { ...item, quantidade: item.quantidade + 1 } : item
-      )
-    );
-  }
-
-  // Diminui a quantidade (remove se chegar a 0)
-  function decreaseQty(id) {
+  function updateQuantity(id, delta) {
     setCart((prevCart) =>
       prevCart
         .map((item) =>
-          item.id === id ? { ...item, quantidade: item.quantidade - 1 } : item
+          item.id === id
+            ? { ...item, quantidade: item.quantidade + delta }
+            : item
         )
         .filter((item) => item.quantidade > 0)
     );
   }
 
-  // Limpa o carrinho após finalizar o pedido
   function clearCart() {
     setCart([]);
   }
@@ -54,36 +48,58 @@ export default function App() {
   return (
     <NavigationContainer>
       <Stack.Navigator
-        initialRouteName="Inicio"
+        initialRouteName="Cadastro"
         screenOptions={{
-          headerStyle: { backgroundColor: '#5C2D00' },
-          headerTintColor: '#FFFFFF',
-          headerTitleStyle: { fontWeight: 'bold' },
+          headerStyle: { backgroundColor: '#261710' },
+          headerTintColor: '#FAF6F0',
+          headerTitleStyle: {
+            fontWeight: 'bold',
+            fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif',
+          },
         }}
       >
-        <Stack.Screen
-          name="Inicio"
-          component={HomeScreen}
-          options={{ headerShown: false }}
-        />
-
-        <Stack.Screen name="Cardapio" options={{ title: 'Nosso Cardápio' }}>
+        <Stack.Screen name="Cadastro" options={{ title: 'Identificação' }}>
           {(props) => (
-            <MenuScreen {...props} cart={cart} addToCart={addToCart} />
+            <RegisterScreen {...props} setCliente={setCliente} />
           )}
         </Stack.Screen>
 
-        <Stack.Screen name="Carrinho" options={{ title: 'Meu Carrinho' }}>
+        <Stack.Screen name="Inicio" options={{ title: 'Início' }}>
+          {(props) => <HomeScreen {...props} cliente={cliente} />}
+        </Stack.Screen>
+
+        <Stack.Screen name="Cardapio" options={{ title: 'Cardápio' }}>
+          {(props) => (
+            <MenuScreen
+              {...props}
+              cart={cart}
+              addToCart={addToCart}
+              updateQuantity={updateQuantity}
+            />
+          )}
+        </Stack.Screen>
+
+        <Stack.Screen name="Carrinho" options={{ title: 'Seu Carrinho' }}>
           {(props) => (
             <CartScreen
               {...props}
               cart={cart}
-              increaseQty={increaseQty}
-              decreaseQty={decreaseQty}
+              cliente={cliente}
+              updateQuantity={updateQuantity}
               clearCart={clearCart}
             />
           )}
         </Stack.Screen>
+
+        <Stack.Screen
+          name="Comprovante"
+          component={OrderSummaryScreen}
+          options={{
+            title: 'Resumo do Pedido',
+            headerLeft: () => null,
+            gestureEnabled: false,
+          }}
+        />
       </Stack.Navigator>
     </NavigationContainer>
   );

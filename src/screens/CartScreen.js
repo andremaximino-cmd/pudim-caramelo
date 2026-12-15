@@ -3,83 +3,103 @@ import {
   View,
   Text,
   FlatList,
-  StyleSheet,
   TouchableOpacity,
+  StyleSheet,
   Alert,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function CartScreen({
   navigation,
   cart,
-  increaseQty,
-  decreaseQty,
+  cliente,
+  updateQuantity,
   clearCart,
 }) {
-  // Calcula o valor total do pedido usando reduce
   const valorTotal = cart.reduce(
     (acc, item) => acc + item.preco * item.quantidade,
     0
   );
 
+  const totalItens = cart.reduce((acc, item) => acc + item.quantidade, 0);
+
   function handleFinalizarPedido() {
     if (cart.length === 0) {
-      Alert.alert('Carrinho vazio', 'Adicione pelo menos um pudim antes de finalizar.');
+      Alert.alert(
+        'Carrinho vazio',
+        'Adicione pelo menos um pudim antes de finalizar o pedido.'
+      );
       return;
     }
 
-    Alert.alert(
-      'Pedido Confirmado! 🍮',
-      `Seu pedido no valor de R$ ${valorTotal
-        .toFixed(2)
-        .replace('.', ',')} já está sendo preparado!`,
-      [
-        {
-          text: 'OK',
-          onPress: () => {
-            clearCart();
-            navigation.navigate('Inicio');
-          },
-        },
-      ]
-    );
+    const itensPedido = [...cart];
+    const nomeCliente = cliente?.nome ? cliente.nome : 'Cliente';
+
+    clearCart();
+
+    navigation.navigate('Comprovante', {
+      itens: itensPedido,
+      valorTotal,
+      totalItens,
+      nomeCliente,
+    });
   }
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container}>
+      {cliente?.nome ? (
+        <View style={styles.clientBanner}>
+          <Text style={styles.clientText}>
+            Pedido para: <Text style={styles.clientBold}>{cliente.nome}</Text>
+          </Text>
+        </View>
+      ) : null}
+
       <FlatList
         data={cart}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.listContent}
         ListEmptyComponent={
-          <View style={styles.emptyBox}>
+          <View style={styles.emptyContainer}>
+            <Text style={styles.emptyEmoji}>🛒</Text>
             <Text style={styles.emptyTitle}>Seu carrinho está vazio</Text>
             <Text style={styles.emptySubtitle}>
-              Volte ao cardápio e escolha seus sabores favoritos!
+              Volte ao cardápio e escolha seus pudins favoritos!
             </Text>
+            <TouchableOpacity
+              style={styles.backButton}
+              onPress={() => navigation.navigate('Cardapio')}
+            >
+              <Text style={styles.backButtonText}>Ir para o Cardápio</Text>
+            </TouchableOpacity>
           </View>
         }
         renderItem={({ item }) => (
           <View style={styles.itemCard}>
             <View style={styles.itemInfo}>
               <Text style={styles.itemName}>{item.nome}</Text>
-              <Text style={styles.itemPrice}>
-                R$ {(item.preco * item.quantidade).toFixed(2).replace('.', ',')}
+              <Text style={styles.itemUnitPrice}>
+                R$ {item.preco.toFixed(2).replace('.', ',')} cada
+              </Text>
+              <Text style={styles.itemSubtotal}>
+                Subtotal: R${' '}
+                {(item.preco * item.quantidade).toFixed(2).replace('.', ',')}
               </Text>
             </View>
 
-            <View style={styles.qtyControls}>
+            <View style={styles.quantityContainer}>
               <TouchableOpacity
                 style={styles.qtyButton}
-                onPress={() => decreaseQty(item.id)}
+                onPress={() => updateQuantity(item.id, -1)}
               >
                 <Text style={styles.qtyButtonText}>-</Text>
               </TouchableOpacity>
 
-              <Text style={styles.qtyValue}>{item.quantidade}</Text>
+              <Text style={styles.qtyText}>{item.quantidade}</Text>
 
               <TouchableOpacity
                 style={styles.qtyButton}
-                onPress={() => increaseQty(item.id)}
+                onPress={() => updateQuantity(item.id, 1)}
               >
                 <Text style={styles.qtyButtonText}>+</Text>
               </TouchableOpacity>
@@ -88,64 +108,103 @@ export default function CartScreen({
         )}
       />
 
-      {/* Rodapé com o valor total e botão de finalizar */}
-      <View style={styles.footer}>
-        <View style={styles.totalRow}>
-          <Text style={styles.totalLabel}>Total do Pedido:</Text>
-          <Text style={styles.totalValue}>
-            R$ {valorTotal.toFixed(2).replace('.', ',')}
-          </Text>
-        </View>
+      {cart.length > 0 && (
+        <View style={styles.footer}>
+          <View style={styles.summaryRow}>
+            <Text style={styles.summaryLabel}>Total de itens:</Text>
+            <Text style={styles.summaryValue}>{totalItens}</Text>
+          </View>
 
-        <TouchableOpacity
-          style={[
-            styles.checkoutButton,
-            cart.length === 0 && styles.checkoutButtonDisabled,
-          ]}
-          activeOpacity={0.9}
-          onPress={handleFinalizarPedido}
-        >
-          <Text style={styles.checkoutButtonText}>Finalizar Pedido</Text>
-        </TouchableOpacity>
-      </View>
-    </View>
+          <View style={styles.summaryRow}>
+            <Text style={styles.totalLabel}>Valor Total:</Text>
+            <Text style={styles.totalValue}>
+              R$ {valorTotal.toFixed(2).replace('.', ',')}
+            </Text>
+          </View>
+
+          <TouchableOpacity
+            style={styles.checkoutButton}
+            onPress={handleFinalizarPedido}
+          >
+            <Text style={styles.checkoutButtonText}>Finalizar Pedido</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFF8EE',
+    backgroundColor: '#FFF8F0',
+  },
+  clientBanner: {
+    backgroundColor: '#EFEBE9',
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#D7CCC8',
+  },
+  clientText: {
+    fontSize: 13,
+    color: '#5D4037',
+  },
+  clientBold: {
+    fontWeight: 'bold',
   },
   listContent: {
     padding: 16,
-    paddingBottom: 140,
+    flexGrow: 1,
   },
-  emptyBox: {
+  emptyContainer: {
+    flex: 1,
     alignItems: 'center',
+    justifyContent: 'center',
     marginTop: 60,
   },
+  emptyEmoji: {
+    fontSize: 52,
+    marginBottom: 12,
+  },
   emptyTitle: {
-    fontSize: 18,
+    fontSize: 20,
     fontWeight: 'bold',
-    color: '#5C2D00',
+    color: '#5D4037',
     marginBottom: 6,
   },
   emptySubtitle: {
     fontSize: 14,
-    color: '#6E5034',
+    color: '#8D6E63',
     textAlign: 'center',
+    marginBottom: 24,
+  },
+  backButton: {
+    backgroundColor: '#8D4925',
+    paddingVertical: 12,
+    paddingHorizontal: 28,
+    borderRadius: 12,
+  },
+  backButtonText: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: 'bold',
   },
   itemCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     backgroundColor: '#FFFFFF',
-    borderRadius: 12,
     padding: 14,
+    borderRadius: 14,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: '#F0DEC4',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    borderColor: '#E6D5C3',
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 3,
   },
   itemInfo: {
     flex: 1,
@@ -154,75 +213,93 @@ const styles = StyleSheet.create({
   itemName: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: '#5C2D00',
-    marginBottom: 4,
+    color: '#3E2723',
   },
-  itemPrice: {
-    fontSize: 15,
-    fontWeight: 'bold',
-    color: '#2E7D32',
+  itemUnitPrice: {
+    fontSize: 13,
+    color: '#795548',
+    marginTop: 2,
   },
-  qtyControls: {
+  itemSubtotal: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#8D4925',
+    marginTop: 4,
+  },
+  quantityContainer: {
     flexDirection: 'row',
     alignItems: 'center',
+    backgroundColor: '#FFF8F0',
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#D7CCC8',
+    paddingHorizontal: 4,
+    paddingVertical: 2,
   },
   qtyButton: {
-    backgroundColor: '#B85D19',
-    width: 32,
-    height: 32,
-    borderRadius: 8,
-    justifyContent: 'center',
+    backgroundColor: '#8D4925',
+    width: 28,
+    height: 28,
+    borderRadius: 6,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   qtyButtonText: {
     color: '#FFFFFF',
-    fontSize: 18,
-    fontWeight: 'bold',
-  },
-  qtyValue: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: '#5C2D00',
+  },
+  qtyText: {
+    fontSize: 15,
+    fontWeight: 'bold',
+    color: '#3E2723',
     marginHorizontal: 12,
   },
   footer: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
     backgroundColor: '#FFFFFF',
-    padding: 16,
+    padding: 20,
     borderTopWidth: 1,
-    borderColor: '#E0C39C',
+    borderTopColor: '#E6D5C3',
+    elevation: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: -2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
   },
-  totalRow: {
+  summaryRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 12,
+    marginBottom: 8,
+  },
+  summaryLabel: {
+    fontSize: 15,
+    color: '#6D4C41',
+  },
+  summaryValue: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: '#3E2723',
   },
   totalLabel: {
-    fontSize: 16,
-    color: '#6E5034',
-    fontWeight: '600',
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#3E2723',
   },
   totalValue: {
     fontSize: 20,
     fontWeight: 'bold',
-    color: '#2E7D32',
+    color: '#D84315',
   },
   checkoutButton: {
-    backgroundColor: '#2E7D32',
-    paddingVertical: 15,
-    borderRadius: 12,
+    backgroundColor: '#D84315',
+    paddingVertical: 16,
+    borderRadius: 14,
     alignItems: 'center',
-  },
-  checkoutButtonDisabled: {
-    backgroundColor: '#A5B8A6',
+    marginTop: 12,
   },
   checkoutButtonText: {
     color: '#FFFFFF',
-    fontSize: 17,
+    fontSize: 16,
     fontWeight: 'bold',
   },
 });

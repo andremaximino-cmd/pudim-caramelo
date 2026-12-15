@@ -6,18 +6,24 @@ import {
   TextInput,
   TouchableOpacity,
   StyleSheet,
-  SafeAreaView,
+  Platform,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { PUDINS } from '../data/pudins';
 import PudimCard from '../components/PudimCard';
 
 const CATEGORIAS = ['Todos', 'Clássicos', 'Especiais'];
+const SERIF = Platform.OS === 'ios' ? 'Georgia' : 'serif';
 
-export default function MenuScreen({ navigation, cart, addToCart }) {
+export default function MenuScreen({
+  navigation,
+  cart,
+  addToCart,
+  updateQuantity,
+}) {
   const [busca, setBusca] = useState('');
   const [categoriaSelecionada, setCategoriaSelecionada] = useState('Todos');
 
-  // Filtra simultaneamente por categoria selecionada e pelo texto digitado
   const pudinsFiltrados = PUDINS.filter((pudim) => {
     const correspondeCategoria =
       categoriaSelecionada === 'Todos' || pudim.categoria === categoriaSelecionada;
@@ -28,17 +34,28 @@ export default function MenuScreen({ navigation, cart, addToCart }) {
     return correspondeCategoria && correspondeBusca;
   });
 
-  // Soma a quantidade total de itens no carrinho
   const totalItens = cart.reduce((acc, item) => acc + item.quantidade, 0);
+  const valorTotal = cart.reduce(
+    (acc, item) => acc + item.preco * item.quantidade,
+    0
+  );
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* Barra de busca com botão de limpar (Item 1) */}
+      {/* Cabeçalho editorial do menu */}
+      <View style={styles.menuHeader}>
+        <Text style={styles.menuTitle}>Nossa Seleção</Text>
+        <Text style={styles.menuSubtitle}>
+          Escolha seus sabores favoritos preparados hoje
+        </Text>
+      </View>
+
+      {/* Barra de busca refinada */}
       <View style={styles.searchContainer}>
         <TextInput
           style={styles.searchInput}
-          placeholder="Buscar sabor de pudim..."
-          placeholderTextColor="#999"
+          placeholder="Buscar no menu..."
+          placeholderTextColor="#9E8E7E"
           value={busca}
           onChangeText={setBusca}
         />
@@ -52,7 +69,7 @@ export default function MenuScreen({ navigation, cart, addToCart }) {
         )}
       </View>
 
-      {/* Botões de filtro por categoria (Item 2) */}
+      {/* Abas de categoria estilo menu */}
       <View style={styles.categoriesContainer}>
         {CATEGORIAS.map((categoria) => {
           const ativa = categoriaSelecionada === categoria;
@@ -71,36 +88,51 @@ export default function MenuScreen({ navigation, cart, addToCart }) {
                   ativa && styles.categoryTextActive,
                 ]}
               >
-                {categoria}
+                {categoria.toUpperCase()}
               </Text>
             </TouchableOpacity>
           );
         })}
       </View>
 
-      {/* Lista de produtos filtrados */}
+      {/* Lista de pudins */}
       <FlatList
         data={pudinsFiltrados}
         keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <PudimCard pudim={item} onAdd={addToCart} />
-        )}
+        renderItem={({ item }) => {
+          const itemNoCarrinho = cart.find((c) => c.id === item.id);
+          const quantidade = itemNoCarrinho ? itemNoCarrinho.quantidade : 0;
+
+          return (
+            <PudimCard
+              pudim={item}
+              quantidade={quantidade}
+              onAdd={addToCart}
+              onUpdateQuantity={updateQuantity}
+            />
+          );
+        }}
         contentContainerStyle={styles.listContent}
         ListEmptyComponent={
           <Text style={styles.emptyText}>
-            Nenhum pudim encontrado para essa busca ou categoria.
+            Nenhuma opção encontrada para esta seleção.
           </Text>
         }
       />
 
-      {/* Botão flutuante do carrinho */}
+      {/* Barra inferior flutuante de pedido */}
       <TouchableOpacity
         style={styles.cartButton}
         onPress={() => navigation.navigate('Carrinho')}
       >
         <Text style={styles.cartButtonText}>
-          Ver Carrinho ({totalItens} {totalItens === 1 ? 'item' : 'itens'})
+          VER PEDIDO ({totalItens} {totalItens === 1 ? 'ITEM' : 'ITENS'})
         </Text>
+        {totalItens > 0 && (
+          <Text style={styles.cartButtonPrice}>
+            R$ {valorTotal.toFixed(2).replace('.', ',')}
+          </Text>
+        )}
       </TouchableOpacity>
     </SafeAreaView>
   );
@@ -109,7 +141,23 @@ export default function MenuScreen({ navigation, cart, addToCart }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFF8F0',
+    backgroundColor: '#FAF6F0',
+  },
+  menuHeader: {
+    paddingHorizontal: 18,
+    paddingTop: 12,
+    paddingBottom: 4,
+  },
+  menuTitle: {
+    fontFamily: SERIF,
+    fontSize: 22,
+    fontWeight: 'bold',
+    color: '#261710',
+  },
+  menuSubtitle: {
+    fontSize: 13,
+    color: '#6E5D4F',
+    marginTop: 2,
   },
   searchContainer: {
     flexDirection: 'row',
@@ -118,18 +166,18 @@ const styles = StyleSheet.create({
     marginHorizontal: 16,
     marginTop: 12,
     paddingHorizontal: 14,
-    borderRadius: 12,
+    borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#E6D5C3',
+    borderColor: '#E6DDD0',
   },
   searchInput: {
     flex: 1,
     paddingVertical: 10,
-    fontSize: 15,
-    color: '#3E2723',
+    fontSize: 14,
+    color: '#261710',
   },
   clearButton: {
-    backgroundColor: '#EFEBE9',
+    backgroundColor: '#EFE8DC',
     width: 24,
     height: 24,
     borderRadius: 12,
@@ -138,65 +186,79 @@ const styles = StyleSheet.create({
     marginLeft: 8,
   },
   clearButtonText: {
-    color: '#5D4037',
-    fontSize: 12,
+    color: '#261710',
+    fontSize: 11,
     fontWeight: 'bold',
   },
   categoriesContainer: {
     flexDirection: 'row',
     paddingHorizontal: 16,
-    marginTop: 12,
-    marginBottom: 4,
+    marginTop: 14,
+    marginBottom: 6,
     gap: 8,
   },
   categoryButton: {
     paddingVertical: 8,
     paddingHorizontal: 16,
-    borderRadius: 20,
+    borderRadius: 8,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#D7CCC8',
+    borderColor: '#DDD2C2',
   },
   categoryButtonActive: {
-    backgroundColor: '#8D4925',
-    borderColor: '#8D4925',
+    backgroundColor: '#261710',
+    borderColor: '#C59B47',
   },
   categoryText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#5D4037',
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 1.2,
+    color: '#6E5D4F',
   },
   categoryTextActive: {
-    color: '#FFFFFF',
+    color: '#FAF6F0',
   },
   listContent: {
     paddingHorizontal: 16,
     paddingTop: 8,
-    paddingBottom: 90,
+    paddingBottom: 95,
   },
   emptyText: {
     textAlign: 'center',
     marginTop: 40,
-    fontSize: 15,
-    color: '#8D6E63',
+    fontSize: 14,
+    fontStyle: 'italic',
+    color: '#6E5D4F',
   },
   cartButton: {
     position: 'absolute',
     bottom: 20,
     left: 16,
     right: 16,
-    backgroundColor: '#D84315',
+    backgroundColor: '#9C5221',
     paddingVertical: 16,
-    borderRadius: 14,
+    paddingHorizontal: 22,
+    borderRadius: 12,
+    flexDirection: 'row',
     alignItems: 'center',
-    elevation: 4,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 4,
+    justifyContent: 'space-between',
+    borderWidth: 1,
+    borderColor: '#C59B47',
+    elevation: 5,
+    shadowColor: '#261710',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 6,
   },
   cartButtonText: {
-    color: '#FFFFFF',
+    color: '#FAF6F0',
+    fontSize: 13,
+    fontWeight: '700',
+    letterSpacing: 1.5,
+  },
+  cartButtonPrice: {
+    fontFamily: SERIF,
+    color: '#FAF6F0',
     fontSize: 16,
     fontWeight: 'bold',
   },
